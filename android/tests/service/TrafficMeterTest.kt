@@ -67,6 +67,7 @@ class TrafficMeterTest {
                     idleSpeedText,
                     splitText(proxyUp = 0, directUp = 3072),
                     splitText(proxyUp = 2048, directUp = 1024),
+                    splitText(proxyUp = 2048, directUp = 0),
                     idleSpeedText,
                 ),
                 texts,
