@@ -162,7 +162,8 @@ void main() {
       expect(feed.hasListener, isFalse);
     });
 
-    test('turning the feed on twice subscribes each counter set once', () async {
+    test('turning the feed on twice subscribes each counter set once',
+        () async {
       final container = buildFeedContainer();
       final action = container.read(commonActionProvider.notifier);
 
