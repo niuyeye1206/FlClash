@@ -327,6 +327,7 @@ class SetupAction extends _$SetupAction
     resetCoreTraffic();
     ref.read(trafficsProvider.notifier).clear();
     ref.read(totalTrafficProvider.notifier).value = const Traffic();
+    ref.read(splitTrafficProvider.notifier).state = const SplitTraffic();
   }
 
   Future<void> _setCoreRunning(_RunRequest request) => _send(

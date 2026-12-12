@@ -58,6 +58,29 @@ class TrafficTest {
     }
 
     @Test
+    fun `splits proxy and direct traffic`() {
+        val text = splitTrafficText(
+            proxySpeed = Traffic(up = 1024, down = 2048),
+            directSpeed = Traffic(up = 0, down = 512),
+            proxyTotal = Traffic(up = 1024 * 1024, down = 2 * 1024 * 1024),
+            directTotal = Traffic(up = 0, down = 1024),
+        )
+
+        assertEquals(
+            "代理 1.0KB/s↑  2.0KB/s↓  共 1.0MB↑  2.0MB↓\n" +
+                "直连 0B/s↑  512B/s↓  共 0B↑  1.0KB↓",
+            text,
+        )
+    }
+
+    @Test
+    fun `direct traffic never goes below zero`() {
+        val direct = Traffic(up = 1, down = 2) - Traffic(up = 5, down = 2)
+
+        assertEquals(Traffic(up = 0, down = 0), direct)
+    }
+
+    @Test
     fun `labels upload before download`() {
         val text = Traffic(up = 1, down = 2).speedText
 

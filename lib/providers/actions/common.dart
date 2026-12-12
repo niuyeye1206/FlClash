@@ -4,12 +4,18 @@ part of '../action.dart';
 class CommonAction extends _$CommonAction {
   CoreController get _core => ref.read(coreHandlerProvider);
   StreamSubscription<TrafficSample>? _trafficSubscription;
+  StreamSubscription<TrafficSample>? _splitTrafficSubscription;
+  TrafficSample? _allTrafficSample;
+  TrafficSample? _proxyTrafficSample;
   var _trafficFeed = TrafficFeed.off;
   CancelToken? _updateCancelToken;
 
   @override
   void build() {
-    ref.onDispose(() => _trafficSubscription?.cancel());
+    ref.onDispose(() {
+      _trafficSubscription?.cancel();
+      _splitTrafficSubscription?.cancel();
+    });
     ref.listen(coreStatusProvider, (_, _) => _syncTrafficFeed());
     ref.listen(
       appSettingProvider.select((state) => state.onlyStatisticsProxy),
@@ -75,6 +81,10 @@ class CommonAction extends _$CommonAction {
   void _syncTrafficFeed() {
     unawaited(_trafficSubscription?.cancel());
     _trafficSubscription = null;
+    unawaited(_splitTrafficSubscription?.cancel());
+    _splitTrafficSubscription = null;
+    _allTrafficSample = null;
+    _proxyTrafficSample = null;
     if (_trafficFeed == TrafficFeed.off ||
         ref.read(coreStatusProvider) != CoreStatus.connected) {
       return;
@@ -82,6 +92,48 @@ class CommonAction extends _$CommonAction {
     final onlyProxy = ref.read(
       appSettingProvider.select((state) => state.onlyStatisticsProxy),
     );
+    void onSample(TrafficSample sample, {required bool proxy}) {
+      if (proxy) {
+        _proxyTrafficSample = sample;
+      } else {
+        _allTrafficSample = sample;
+      }
+      final all = _allTrafficSample;
+      final proxySample = _proxyTrafficSample;
+      if (all != null && proxySample != null) {
+        final proxySpeed = trafficOf(proxySample.up, proxySample.down);
+        final proxyTotal = trafficOf(
+          proxySample.totalUp,
+          proxySample.totalDown,
+        );
+        ref.read(splitTrafficProvider.notifier).state = SplitTraffic(
+          proxySpeed: proxySpeed,
+          directSpeed: trafficOf(
+            all.up,
+            all.down,
+          ).minusClamped(proxySpeed),
+          proxyTotal: proxyTotal,
+          directTotal: trafficOf(
+            all.totalUp,
+            all.totalDown,
+          ).minusClamped(proxyTotal),
+        );
+      }
+    }
+
+    _splitTrafficSubscription = _core.api
+        .watchTraffic(
+          intervalMs: 1000,
+          onlyProxy: !onlyProxy,
+          changesOnly: _trafficFeed == TrafficFeed.changesOnly,
+        )
+        .listen(
+          (sample) => onSample(sample, proxy: !onlyProxy),
+          onError: (Object error) => commonPrint.log(
+            'traffic feed error: ${compactError(error)}',
+            logLevel: coreFailureLogLevel(error),
+          ),
+        );
     _trafficSubscription = _core.api
         .watchTraffic(
           intervalMs: 1000,
@@ -90,6 +142,7 @@ class CommonAction extends _$CommonAction {
         )
         .listen(
           (sample) {
+            onSample(sample, proxy: onlyProxy);
             ref
                 .read(trafficsProvider.notifier)
                 .addTraffic(trafficOf(sample.up, sample.down));

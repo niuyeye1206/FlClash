@@ -8,11 +8,16 @@ private const val TRAFFIC_INTERVAL_MILLIS = 1000
 internal fun CoreClient.watchTraffic(
     onlyProxy: Boolean,
     onLost: () -> Unit,
-    onTraffic: (up: Long, down: Long) -> Unit,
+    onTraffic: (up: Long, down: Long, totalUp: Long, totalDown: Long) -> Unit,
 ): AutoCloseable {
     val sample = { element: JsonElement ->
         val traffic = element.asJsonObject
-        onTraffic(traffic.get("up").asLong, traffic.get("down").asLong)
+        onTraffic(
+            traffic.get("up").asLong,
+            traffic.get("down").asLong,
+            traffic.get("totalUp").asLong,
+            traffic.get("totalDown").asLong,
+        )
     }
     return watch(
         "traffic.watch",

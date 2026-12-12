@@ -110,6 +110,7 @@ internal class NotificationModule(
             with(notificationBuilder) {
                 setContentTitle(params.title)
                 setContentText(params.contentText)
+                setStyle(NotificationCompat.BigTextStyle().bigText(params.contentText))
                 clearActions()
                 if (params.showStopAction) {
                     addAction(0, params.stopText, stopIntent)

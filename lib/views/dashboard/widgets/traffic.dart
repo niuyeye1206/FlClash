@@ -200,6 +200,7 @@ class NetworkSpeedCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final traffics = ref.watch(trafficsProvider);
     final total = ref.watch(totalTrafficProvider);
+    final split = ref.watch(splitTrafficProvider);
     final latest = traffics.list.safeLast(const Traffic());
     return DashboardCard(
       semanticLabel: context.appLocalizations.networkSpeed,
@@ -224,8 +225,60 @@ class NetworkSpeedCard extends ConsumerWidget {
                 ),
             ],
           ),
+          const SizedBox(height: 10),
+          _SplitTrafficRow(
+            label: context.appLocalizations.proxies,
+            speed: split.proxySpeed,
+            total: split.proxyTotal,
+          ),
+          const SizedBox(height: 4),
+          _SplitTrafficRow(
+            label: context.appLocalizations.direct,
+            speed: split.directSpeed,
+            total: split.directTotal,
+          ),
         ],
       ),
+    );
+  }
+}
+
+class _SplitTrafficRow extends StatelessWidget {
+  const _SplitTrafficRow({
+    required this.label,
+    required this.speed,
+    required this.total,
+  });
+
+  final String label;
+  final Traffic speed;
+  final Traffic total;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = DashboardText.label(context);
+    return Row(
+      spacing: 8,
+      children: [
+        SizedBox(width: 36, child: Text(label, maxLines: 1, style: style)),
+        Expanded(
+          child: Text(
+            '↑ ${dashboardTraffic(speed.up)}/s  '
+            '↓ ${dashboardTraffic(speed.down)}/s',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style,
+          ),
+        ),
+        Text(
+          context.appLocalizations.trafficTotal(
+            '↑ ${dashboardTraffic(total.up)}  '
+            '↓ ${dashboardTraffic(total.down)}',
+          ),
+          maxLines: 1,
+          style: style,
+        ),
+      ],
     );
   }
 }

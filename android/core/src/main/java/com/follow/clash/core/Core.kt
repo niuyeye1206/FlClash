@@ -100,7 +100,7 @@ object Core {
     fun watchTraffic(
         onlyProxy: Boolean,
         onLost: () -> Unit,
-        onTraffic: (up: Long, down: Long) -> Unit,
+        onTraffic: (up: Long, down: Long, totalUp: Long, totalDown: Long) -> Unit,
     ): AutoCloseable = client.watchTraffic(onlyProxy, onLost, onTraffic)
 
     fun quickSetup(

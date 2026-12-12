@@ -1,7 +1,7 @@
 package com.follow.clash.service
 
 import com.follow.clash.service.models.Traffic
-import com.follow.clash.service.models.speedText
+import com.follow.clash.service.models.splitTrafficText
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -16,20 +16,31 @@ class TrafficMeterTest {
     private class FakeWatch {
         var opened = 0
         var closed = 0
-        var sample: ((Long, Long) -> Unit)? = null
+        val samples = mutableMapOf<Boolean, (Long, Long, Long, Long) -> Unit>()
         var lose: (() -> Unit)? = null
 
         fun open(
-            @Suppress("UNUSED_PARAMETER") onlyProxy: Boolean,
+            onlyProxy: Boolean,
             onLost: () -> Unit,
-            onTraffic: (Long, Long) -> Unit,
+            onTraffic: (Long, Long, Long, Long) -> Unit,
         ): AutoCloseable {
             opened++
             lose = onLost
-            sample = onTraffic
+            samples[onlyProxy] = onTraffic
             return AutoCloseable { closed++ }
         }
+
+        fun sampleAll(up: Long, down: Long) = samples.getValue(false)(up, down, up, down)
+
+        fun sampleProxy(up: Long, down: Long) = samples.getValue(true)(up, down, up, down)
     }
+
+    private fun splitText(proxyUp: Long, directUp: Long) = splitTrafficText(
+        proxySpeed = Traffic(proxyUp, 0),
+        directSpeed = Traffic(directUp, 0),
+        proxyTotal = Traffic(proxyUp, 0),
+        directTotal = Traffic(directUp, 0),
+    )
 
     @Test
     fun `only a changed speed reaches the notification`() =
@@ -39,19 +50,30 @@ class TrafficMeterTest {
             val collecting = launch { speedTexts(false, watch::open).toList(texts) }
             runCurrent()
 
-            repeat(3) { watch.sample!!(0, 0) }
-            watch.sample!!(2048, 0)
-            watch.sample!!(2048, 0)
-            watch.sample!!(0, 0)
+            repeat(3) {
+                watch.sampleAll(0, 0)
+                watch.sampleProxy(0, 0)
+            }
+            watch.sampleAll(3072, 0)
+            watch.sampleProxy(2048, 0)
+            watch.sampleProxy(2048, 0)
+            watch.sampleAll(0, 0)
+            watch.sampleProxy(0, 0)
             runCurrent()
 
             assertEquals(
-                listOf(idleSpeedText, idleSpeedText, Traffic(2048, 0).speedText, idleSpeedText),
+                listOf(
+                    idleSpeedText,
+                    idleSpeedText,
+                    splitText(proxyUp = 0, directUp = 3072),
+                    splitText(proxyUp = 2048, directUp = 1024),
+                    idleSpeedText,
+                ),
                 texts,
             )
             collecting.cancel()
             runCurrent()
-            assertEquals(1 to 1, watch.opened to watch.closed)
+            assertEquals(2 to 2, watch.opened to watch.closed)
         }
 
     @Test
@@ -61,16 +83,21 @@ class TrafficMeterTest {
             val texts = mutableListOf<String>()
             val collecting = launch { speedTexts(false, watch::open).toList(texts) }
             runCurrent()
-            watch.sample!!(2048, 0)
+            watch.sampleAll(2048, 0)
+            watch.sampleProxy(2048, 0)
             runCurrent()
 
             watch.lose!!()
             advanceTimeBy(1_000)
             runCurrent()
-            watch.sample!!(0, 0)
+            watch.sampleAll(0, 0)
+            watch.sampleProxy(0, 0)
             runCurrent()
 
-            assertEquals(listOf(idleSpeedText, Traffic(2048, 0).speedText, idleSpeedText), texts)
+            assertEquals(
+                listOf(idleSpeedText, splitText(proxyUp = 2048, directUp = 0), idleSpeedText),
+                texts,
+            )
             collecting.cancel()
         }
 
@@ -83,13 +110,13 @@ class TrafficMeterTest {
 
             watch.lose!!()
             runCurrent()
-            assertEquals(1 to 1, watch.opened to watch.closed)
+            assertEquals(2 to 2, watch.opened to watch.closed)
             advanceTimeBy(999)
             runCurrent()
-            assertEquals(1, watch.opened)
+            assertEquals(2, watch.opened)
             advanceTimeBy(1)
             runCurrent()
-            assertEquals(2, watch.opened)
+            assertEquals(4, watch.opened)
             collecting.cancel()
         }
 }
