@@ -67,8 +67,8 @@ class TrafficTest {
         )
 
         assertEquals(
-            "代理 1.0KB/s↑  2.0KB/s↓  共 1.0MB↑  2.0MB↓\n" +
-                "直连 0B/s↑  512B/s↓  共 0B↑  1.0KB↓",
+            "代理 ↑1K ↓2K · ↑1M ↓2M\n" +
+                "直连 ↑0 ↓512 · ↑0 ↓1K",
             text,
         )
     }

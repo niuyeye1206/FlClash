@@ -24,8 +24,25 @@ private val Long.formatBytes: String
 val Traffic.speedText: String
     get() = "${up.formatBytes}/s↑  ${down.formatBytes}/s↓"
 
-val Traffic.totalText: String
-    get() = "${up.formatBytes}↑  ${down.formatBytes}↓"
+private val Long.compactBytes: String
+    get() {
+        val units = arrayOf("", "K", "M", "G", "T")
+        var value = toDouble()
+        var unit = 0
+        while (value >= 1024 && unit < units.lastIndex) {
+            value /= 1024
+            unit++
+        }
+        val number = when {
+            unit == 0 || value >= 10 -> "%.0f".format(value)
+            else -> "%.1f".format(value).removeSuffix(".0")
+        }
+        return "$number${units[unit]}"
+    }
+
+private fun Traffic.compactText(total: Traffic): String =
+    "↑${up.compactBytes} ↓${down.compactBytes} · " +
+        "↑${total.up.compactBytes} ↓${total.down.compactBytes}"
 
 // The core rates the two counter sets on its own ticker, so a sample can
 // briefly disagree; direct traffic never goes below zero.
@@ -39,8 +56,8 @@ fun splitTrafficText(
     directSpeed: Traffic,
     proxyTotal: Traffic,
     directTotal: Traffic,
-): String = "代理 ${proxySpeed.speedText}  共 ${proxyTotal.totalText}\n" +
-    "直连 ${directSpeed.speedText}  共 ${directTotal.totalText}"
+): String = "代理 ${proxySpeed.compactText(proxyTotal)}\n" +
+    "直连 ${directSpeed.compactText(directTotal)}"
 
 val idleSplitTrafficText: String
     get() = splitTrafficText(
