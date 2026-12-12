@@ -270,13 +270,17 @@ class _SplitTrafficRow extends StatelessWidget {
             style: style,
           ),
         ),
-        Text(
-          context.appLocalizations.trafficTotal(
-            '↑ ${dashboardTraffic(total.up)}  '
-            '↓ ${dashboardTraffic(total.down)}',
+        Flexible(
+          child: Text(
+            context.appLocalizations.trafficTotal(
+              '↑ ${dashboardTraffic(total.up)}  '
+              '↓ ${dashboardTraffic(total.down)}',
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.end,
+            style: style,
           ),
-          maxLines: 1,
-          style: style,
         ),
       ],
     );

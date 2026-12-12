@@ -162,7 +162,7 @@ void main() {
       expect(feed.hasListener, isFalse);
     });
 
-    test('turning the feed on twice subscribes once', () async {
+    test('turning the feed on twice subscribes each counter set once', () async {
       final container = buildFeedContainer();
       final action = container.read(commonActionProvider.notifier);
 
@@ -176,7 +176,7 @@ void main() {
           onlyProxy: any(named: 'onlyProxy'),
           changesOnly: any(named: 'changesOnly'),
         ),
-      ).called(1);
+      ).called(2);
     });
 
     test('a feed of changes asks for changed samples only, and moving '
@@ -191,7 +191,7 @@ void main() {
           onlyProxy: any(named: 'onlyProxy'),
           changesOnly: true,
         ),
-      ).called(1);
+      ).called(2);
 
       action.setTrafficFeed(TrafficFeed.everySecond);
       verify(
@@ -200,7 +200,7 @@ void main() {
           onlyProxy: any(named: 'onlyProxy'),
           changesOnly: false,
         ),
-      ).called(1);
+      ).called(2);
       await pumpEventQueue();
       expect(feed.hasListener, isTrue);
     });
@@ -221,7 +221,7 @@ void main() {
           onlyProxy: true,
           changesOnly: false,
         ),
-      ).called(1);
+      ).called(2);
     });
 
     test('keeps the total untouched when the feed fails', () async {

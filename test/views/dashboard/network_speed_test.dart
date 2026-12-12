@@ -125,7 +125,12 @@ void main() {
 
     final rect = tester.getRect(tileOf('Upload'));
     expect(rect.height, greaterThan(rect.width / 1.45 + 1));
-    final total = tester.getRect(find.textContaining('Total').first);
+    final total = tester.getRect(
+      find.descendant(
+        of: tileOf('Upload'),
+        matching: find.textContaining('Total'),
+      ),
+    );
     expect(total.bottom, lessThanOrEqualTo(rect.bottom));
     expect(tester.takeException(), isNull);
 
