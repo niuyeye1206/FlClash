@@ -464,14 +464,18 @@ class CoreClientTest {
     fun `a traffic watch asks for changes only and starts from the snapshot`() {
         val core =
             FakeCore { method, _ ->
-                if (method == "traffic.watch") """"result":{"sub":7,"snapshot":{"up":5,"down":6}}""" else RESULT
+                if (method == "traffic.watch") """"result":{"sub":7,"snapshot":{"up":5,"down":6,"totalUp":50,"totalDown":60}}""" else RESULT
             }
-        val seen = mutableListOf<Pair<Long, Long>>()
+        val seen = mutableListOf<List<Long>>()
 
-        CoreClient(core).watchTraffic(onlyProxy = true, onLost = {}) { up, down -> seen.add(up to down) }
-        core.push("""{"jsonrpc":"2.0","method":"${'$'}/event","params":{"sub":7,"seq":1,"data":[{"up":0,"down":0}]}}""")
+        CoreClient(core).watchTraffic(onlyProxy = true, onLost = {}) { up, down, totalUp, totalDown ->
+            seen.add(listOf(up, down, totalUp, totalDown))
+        }
+        core.push(
+            """{"jsonrpc":"2.0","method":"${'$'}/event","params":{"sub":7,"seq":1,"data":[{"up":0,"down":0,"totalUp":50,"totalDown":60}]}}""",
+        )
 
-        assertEquals(listOf(5L to 6L, 0L to 0L), seen)
+        assertEquals(listOf(listOf(5L, 6L, 50L, 60L), listOf(0L, 0L, 50L, 60L)), seen)
         val params = core.sent.first { it.get("method").asString == "traffic.watch" }.getAsJsonObject("params")
         assertTrue(params.get("changesOnly").asBoolean)
         assertTrue(params.get("onlyProxy").asBoolean)

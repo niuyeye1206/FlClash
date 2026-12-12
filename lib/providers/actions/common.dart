@@ -110,8 +110,10 @@ class CommonAction extends _$CommonAction {
           proxySpeed: proxySpeed,
           directSpeed: trafficOf(all.up, all.down).minusClamped(proxySpeed),
           proxyTotal: proxyTotal,
-          directTotal:
-              trafficOf(all.totalUp, all.totalDown).minusClamped(proxyTotal),
+          directTotal: trafficOf(
+            all.totalUp,
+            all.totalDown,
+          ).minusClamped(proxyTotal),
         );
       }
     }
